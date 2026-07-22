@@ -14,7 +14,7 @@ window.BP_CONFIG = {
     'reverse-aging-mod',
     'perfhud',
     'cps-tester',
-    'nvidia-clicker-game',
+    'GPU-Clicker',
     'Python-Chess',
   ],
 
