@@ -12,7 +12,7 @@ window.BP_CONFIG = {
   projectNames: [
     'golden-dandelion-indicator',
     'reverse-aging-mod',
-    'perfhud',
+    'MineTuner-Statistics-Server',
     'cps-tester',
     'GPU-Clicker',
     'Python-Chess',
