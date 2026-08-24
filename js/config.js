@@ -11,11 +11,11 @@ window.BP_CONFIG = {
   /** Repositories to showcase. */
   projectNames: [
     'golden-dandelion-indicator',
-    'reverse-aging-mod',
     'MineTuner-HUD',
     'cps-tester',
     'GPU-Clicker',
     'Python-Chess',
+    'C-Chess'
   ],
 
   /** Social links rendered in the Links section. */
