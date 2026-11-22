@@ -10,10 +10,7 @@ window.BP_CONFIG = {
 
   /** Repositories to showcase. */
   projectNames: [
-    'golden-dandelion-indicator',
     'MineTuner-HUD',
-    'cps-tester',
-    'GPU-Clicker',
     'Python-Chess',
     'C-Chess'
   ],
