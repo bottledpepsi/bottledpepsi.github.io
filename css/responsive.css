@@ -1,6 +1,4 @@
-/* ==========================================================================
-   responsive.css — small-screen tweaks
-   ========================================================================== */
+/* responsive.css — small-screen tweaks */
 
 @media (max-width: 480px) {
   .container {

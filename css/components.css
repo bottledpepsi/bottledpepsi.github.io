@@ -1,13 +1,6 @@
-/* ==========================================================================
-   components.css — link cards, project cards, theme toggle, skeletons
-   --------------------------------------------------------------------------
-   Every colour-changing element carries a `transition` that includes
-   background-color / border-color / color / box-shadow as appropriate. This is
-   what makes toggling `data-theme` cross-fade the whole page smoothly and
-   reliably every single time.
-   ========================================================================== */
+/* components.css — link cards, project cards, theme toggle, skeletons */
 
-/* Link cards ------------------------------------------------------------- */
+/* Link cards */
 .link-card {
   display: flex;
   align-items: center;
@@ -62,7 +55,7 @@
   transform: scale(1.1);
 }
 
-/* Project cards ---------------------------------------------------------- */
+/* Project cards */
 .project-card {
   display: flex;
   flex-direction: column;
@@ -70,6 +63,7 @@
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 1rem;
+  color: var(--text);
   cursor: pointer;
   position: relative;
   overflow: hidden;
@@ -157,7 +151,9 @@
   height: 10px;
   border-radius: 50%;
   display: inline-block;
-  box-shadow: 0 0 6px currentColor;
+  --dot: var(--text-muted);
+  background-color: var(--dot);
+  box-shadow: 0 0 6px var(--dot);
 }
 
 .external-icon {
@@ -172,18 +168,17 @@
     transform var(--interact-duration) var(--theme-easing);
 }
 
-.project-card:hover .external-icon,
-.link-card:hover .external-icon {
+.project-card:hover .external-icon {
   color: var(--accent);
   transform: translate(2px, -2px);
 }
 
-/* Project card as a link (keyboard accessible) --------------------------- */
-.project-card[role="link"] {
-  cursor: pointer;
+/* Cards whose repo was not found have no link */
+.project-card:not([href]) {
+  cursor: default;
 }
 
-/* Theme toggle ----------------------------------------------------------- */
+/* Theme toggle */
 .theme-toggle {
   position: fixed;
   top: 1.25rem;
@@ -248,7 +243,7 @@
   transform: rotate(90deg) scale(0.5);
 }
 
-/* Skeleton loading state ------------------------------------------------- */
+/* Skeleton loading state */
 .skeleton .skeleton-text {
   background: linear-gradient(
     90deg,

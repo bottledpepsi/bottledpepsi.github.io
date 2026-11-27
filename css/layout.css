@@ -1,6 +1,4 @@
-/* ==========================================================================
-   layout.css — page container, header, sections, footer
-   ========================================================================== */
+/* layout.css — page container, header, sections, footer */
 
 .container {
   max-width: 640px;
@@ -9,23 +7,39 @@
   animation: fadeInUp 0.6s ease-out;
 }
 
-/* Header ----------------------------------------------------------------- */
+/* Header */
 .header {
   text-align: center;
   margin-bottom: 3.5rem;
 }
 
+/* registered colours let the title gradient fade on theme change (others just switch) */
+@property --title-start {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: #f0f6fc;
+}
+
+@property --title-end {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: #8b949e;
+}
+
 .title {
+  --title-start: var(--text);
+  --title-end: var(--text-muted);
   font-size: 2.5rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   margin-bottom: 0.25rem;
-  background: linear-gradient(135deg, var(--text) 0%, var(--text-muted) 100%);
+  background: linear-gradient(135deg, var(--title-start) 0%, var(--title-end) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  /* Animate the gradient's colour stops with the theme. */
-  transition: color var(--theme-duration) var(--theme-easing);
+  transition:
+    --title-start var(--theme-duration) var(--theme-easing),
+    --title-end var(--theme-duration) var(--theme-easing);
 }
 
 .subtitle {
@@ -35,7 +49,7 @@
   transition: color var(--theme-duration) var(--theme-easing);
 }
 
-/* Sections --------------------------------------------------------------- */
+/* Sections */
 .section {
   margin-bottom: 3rem;
   animation: fadeInUp 0.6s ease-out backwards;
@@ -55,7 +69,7 @@
   transition: color var(--theme-duration) var(--theme-easing);
 }
 
-/* Grids ------------------------------------------------------------------ */
+/* Grids */
 .links-grid {
   display: flex;
   flex-direction: row;
@@ -68,7 +82,12 @@
   gap: 0.75rem;
 }
 
-/* Footer ----------------------------------------------------------------- */
+/* lets the no-JS fallback cards sit directly in the grid */
+.projects-grid noscript {
+  display: contents;
+}
+
+/* Footer */
 .footer {
   text-align: center;
   padding-top: 2rem;

@@ -1,82 +1,88 @@
-/* ==========================================================================
-   github.js — GitHub REST API client with sessionStorage caching
-   --------------------------------------------------------------------------
-   Exposes `window.BP_GITHUB.fetchRepos(projectNames)` which resolves to an
-   array of result objects:
-     { ok: true,  repo: {...} }
-     { ok: false, name, reason: 'rate-limited' | 'not-found' | 'network' }
-   All requests run concurrently. Errors never reject the outer promise so the
-   UI can render partial results.
-   ========================================================================== */
+/* github.js — GitHub API client with a localStorage cache, exposed as window.BP_GITHUB */
 
 (function () {
   'use strict';
 
   var CACHE_PREFIX = 'bp_repo_';
+  var DEFAULT_TTL = 30 * 60 * 1000;
 
   function config() {
     return window.BP_CONFIG || {};
   }
 
-  /** Returns cached repo data if fresh, otherwise null. */
-  function getCached(repoName) {
+  /** Keeps only the fields the page uses. */
+  function slim(repo) {
+    return {
+      name: repo.name,
+      description: repo.description,
+      stargazers_count: repo.stargazers_count,
+      language: repo.language,
+      pushed_at: repo.pushed_at,
+      updated_at: repo.updated_at,
+    };
+  }
+
+  /** Returns { data, fresh } for a cached repo, or null if none. */
+  function readCache(repoName) {
     try {
-      var raw = sessionStorage.getItem(CACHE_PREFIX + repoName);
+      var raw = localStorage.getItem(CACHE_PREFIX + repoName);
       if (!raw) return null;
       var entry = JSON.parse(raw);
-      var ttl = (config().cacheTtlMs) || (5 * 60 * 1000);
-      if (Date.now() - entry.ts > ttl) return null;
-      return entry.data;
+      if (!entry || !entry.data) return null;
+      var ttl = config().cacheTtlMs || DEFAULT_TTL;
+      return { data: entry.data, fresh: Date.now() - entry.ts <= ttl };
     } catch (e) {
       return null;
     }
   }
 
-  /** Saves repo data to sessionStorage. Silently skips on failure. */
-  function setCached(repoName, data) {
+  function writeCache(repoName, data) {
     try {
-      sessionStorage.setItem(
+      localStorage.setItem(
         CACHE_PREFIX + repoName,
         JSON.stringify({ data: data, ts: Date.now() })
       );
     } catch (e) {
-      // Storage full or blocked — skip.
+      // storage full or blocked: skip caching
     }
   }
 
-  /** Fetches a single repo with caching + rate-limit handling. */
+  /** Fetches one repo; falls back to stale cache if the request fails. */
   async function fetchRepo(repoName) {
-    var cached = getCached(repoName);
-    if (cached) return { ok: true, repo: cached };
+    var cached = readCache(repoName);
+    if (cached && cached.fresh) return { ok: true, repo: cached.data };
+
+    function fail(reason) {
+      if (cached) return { ok: true, repo: cached.data };
+      return { ok: false, name: repoName, reason: reason };
+    }
 
     var username = config().githubUsername || 'bottledpepsi';
 
     try {
       var response = await fetch(
-        'https://api.github.com/repos/' + username + '/' + repoName,
+        'https://api.github.com/repos/' + encodeURIComponent(username) +
+          '/' + encodeURIComponent(repoName),
         { headers: { Accept: 'application/vnd.github.v3+json' } }
       );
 
-      if (response.status === 403 || response.status === 429) {
-        return { ok: false, name: repoName, reason: 'rate-limited' };
-      }
-      if (response.status === 404) {
-        return { ok: false, name: repoName, reason: 'not-found' };
-      }
+      if (response.status === 403 || response.status === 429) return fail('rate-limited');
+      if (response.status === 404) return { ok: false, name: repoName, reason: 'not-found' };
       if (!response.ok) {
-        throw new Error('HTTP ' + response.status);
+        console.error('[bottledpepsi] GitHub returned HTTP ' + response.status + ' for "' + repoName + '"');
+        return fail('network');
       }
 
-      var data = await response.json();
-      setCached(repoName, data);
+      var data = slim(await response.json());
+      writeCache(repoName, data);
       return { ok: true, repo: data };
     } catch (e) {
       console.error('[bottledpepsi] Failed to fetch "' + repoName + '":', e);
-      return { ok: false, name: repoName, reason: 'network' };
+      return fail('network');
     }
   }
 
-  /** Fetches all repos concurrently. Never rejects. */
+  /** Fetches all repos in parallel; never rejects. */
   async function fetchRepos(projectNames) {
     return Promise.all(projectNames.map(fetchRepo));
   }

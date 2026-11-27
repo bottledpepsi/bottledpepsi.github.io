@@ -1,10 +1,4 @@
-/* ==========================================================================
-   main.js — bootstrap
-   --------------------------------------------------------------------------
-   Runs on DOMContentLoaded. Calls each module's init/render entry point.
-   All scripts are loaded with `defer`, so by the time this runs the modules
-   (config, format, github, projects, theme) are all defined.
-   ========================================================================== */
+/* main.js — starts each module once the page is ready */
 
 (function () {
   'use strict';
@@ -15,13 +9,8 @@
   }
 
   function boot() {
-    // Links render synchronously (no network) so they appear immediately.
-    if (window.BP_PROJECTS) window.BP_PROJECTS.renderLinks();
-    // Projects fetch from the GitHub API (async; shows skeletons first).
     if (window.BP_PROJECTS) window.BP_PROJECTS.renderProjects();
     if (window.BP_THEME)    window.BP_THEME.init();
-    // Keep the favicon in sync with the GitHub profile picture.
-    if (window.BP_FAVICON)  window.BP_FAVICON.refresh();
     initCopyrightYear();
   }
 
