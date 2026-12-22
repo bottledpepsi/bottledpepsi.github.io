@@ -1,0 +1,237 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+[data-theme="dark"] {
+  --bg: #0b0f14;
+  --bg-card: rgba(20, 26, 35, 0.72);
+  --bg-card-hover: rgba(26, 34, 46, 0.88);
+  --bg-action: rgba(240, 244, 248, 0.05);
+  --bg-action-hover: rgba(88, 166, 255, 0.14);
+  --bg-action-active: rgba(88, 166, 255, 0.2);
+  --text: #f0f4f8;
+  --text-muted: #8b98a5;
+  --accent: #58a6ff;
+  --border: rgba(240, 244, 248, 0.09);
+  --border-hover: rgba(88, 166, 255, 0.42);
+  --hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 3px rgba(88, 166, 255, 0.1);
+  --vignette: rgba(4, 7, 11, 0.72);
+  --star: #e3b341;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --theme-duration: 320ms;
+}
+
+@property --bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0b0f14;
+}
+
+@property --vignette {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(4, 7, 11, 0.72);
+}
+
+[data-theme="light"] {
+  --bg: #f6f8fb;
+  --bg-card: rgba(255, 255, 255, 0.84);
+  --bg-card-hover: rgba(255, 255, 255, 0.96);
+  --bg-action: rgba(20, 26, 33, 0.04);
+  --bg-action-hover: rgba(9, 105, 218, 0.1);
+  --bg-action-active: rgba(9, 105, 218, 0.16);
+  --text: #141a21;
+  --text-muted: #576370;
+  --accent: #0969da;
+  --border: rgba(20, 26, 33, 0.1);
+  --border-hover: rgba(9, 105, 218, 0.38);
+  --hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 0 3px rgba(9, 105, 218, 0.08);
+  --vignette: rgba(226, 233, 243, 0.6);
+  --star: #b77900;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    transition:
+      --bg var(--theme-duration) ease-in-out,
+      --text var(--theme-duration) ease-in-out,
+      --text-muted var(--theme-duration) ease-in-out,
+      --accent var(--theme-duration) ease-in-out,
+      --vignette var(--theme-duration) ease-in-out;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color var(--theme-duration) ease-in-out,
+      color var(--theme-duration) ease-in-out;
+  }
+
+  .theme-blend {
+    transition:
+      --bg var(--theme-duration) ease-in-out,
+      --vignette var(--theme-duration) ease-in-out;
+  }
+
+  ::selection {
+    background: var(--bg-action-hover);
+    color: var(--text);
+  }
+}
+
+.font-display {
+  font-family: 'Bricolage Grotesque', 'Manrope', sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes titleShift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.animate-reveal {
+  animation: reveal 640ms var(--ease-out) both;
+}
+
+@property --text {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f0f4f8;
+}
+
+@property --text-muted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8b98a5;
+}
+
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #58a6ff;
+}
+
+.title-sheen {
+  background: linear-gradient(
+    115deg,
+    var(--text) 0%,
+    var(--text) 36%,
+    var(--accent) 52%,
+    var(--text-muted) 74%,
+    var(--text) 100%
+  );
+  background-size: 230% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation:
+    titleShift 14s ease-in-out infinite,
+    reveal 640ms var(--ease-out) both;
+}
+
+.surface-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    background-color var(--theme-duration) ease-in-out,
+    border-color var(--theme-duration) ease-in-out,
+    color var(--theme-duration) ease-in-out,
+    box-shadow 200ms var(--ease-out);
+}
+
+.surface-interactive:hover {
+  background-color: var(--bg-card-hover);
+  border-color: var(--border-hover);
+  color: var(--accent);
+  box-shadow: var(--hover-shadow);
+}
+
+.surface-interactive:active {
+  background-color: var(--bg-action-active);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.surface-card:focus-visible,
+.project-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.project-action {
+  background-color: var(--bg-action);
+  border: 1px solid var(--border);
+  transition:
+    background-color var(--theme-duration) ease-in-out,
+    border-color var(--theme-duration) ease-in-out,
+    color var(--theme-duration) ease-in-out,
+    box-shadow 180ms var(--ease-out);
+}
+
+.project-action:hover {
+  background-color: var(--bg-action-hover);
+  border-color: var(--border-hover);
+  color: var(--accent);
+  box-shadow: var(--hover-shadow);
+}
+
+.project-action:active {
+  background-color: var(--bg-action-active);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.skeleton-bar {
+  background: linear-gradient(90deg, var(--border) 0%, var(--bg-action-hover) 50%, var(--border) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
