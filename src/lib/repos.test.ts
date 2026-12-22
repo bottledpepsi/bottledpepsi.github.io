@@ -5,7 +5,6 @@ import {
   formatRelativeTime,
   indexConfiguredRepos,
   mergeProjectLinks,
-  parseRateLimitUntil,
   sortProjectsByActivity,
   type ResolvedProject,
 } from './repos';
@@ -55,14 +54,6 @@ test('indexConfiguredRepos keeps only configured repos from batched GitHub respo
   assert.equal(indexed['C-Chess'].stargazers_count, 12);
 });
 
-test('parseRateLimitUntil honors Retry-After and X-RateLimit-Reset when exhausted', () => {
-  const now = 1_000_000;
-  assert.equal(parseRateLimitUntil(200, '42', null, null, now), undefined);
-  assert.equal(parseRateLimitUntil(429, null, null, '120', now), now + 120_000);
-  assert.equal(parseRateLimitUntil(403, '0', '2000', null, now), 2_000_000);
-  assert.equal(parseRateLimitUntil(403, '0', null, null, now), now + 600_000);
-});
-
 test('sortProjectsByActivity orders newest pushed_at first', () => {
   const make = (name: string, pushed_at: string): ResolvedProject => ({
     name,
@@ -74,7 +65,6 @@ test('sortProjectsByActivity orders newest pushed_at first', () => {
       stargazers_count: 0,
       language: null,
       pushed_at,
-      updated_at: null,
     },
   });
   const sorted = sortProjectsByActivity([

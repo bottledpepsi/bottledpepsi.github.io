@@ -60,7 +60,7 @@ export function ProjectCard({ name, project, index }: ProjectCardProps) {
   }
 
   const { repo, links } = project;
-  const activity = repo.pushed_at || repo.updated_at;
+  const activity = repo.pushed_at;
   const relativeTime = formatRelativeTime(activity);
   const langColor = repo.language && SITE.languageColors[repo.language]
     ? SITE.languageColors[repo.language]
@@ -88,7 +88,7 @@ export function ProjectCard({ name, project, index }: ProjectCardProps) {
               </span>
             </>
           )}
-          {repo.language && langColor && (
+          {repo.language && (
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"

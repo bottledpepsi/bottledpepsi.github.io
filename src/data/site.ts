@@ -15,7 +15,6 @@ export interface RepoData {
   stargazers_count: number;
   language: string | null;
   pushed_at: string | null;
-  updated_at: string | null;
 }
 
 export interface ProjectEntry {
@@ -76,7 +75,6 @@ export const SITE = {
         stargazers_count: 0,
         language: 'C++',
         pushed_at: '2026-12-14T08:18:17Z',
-        updated_at: '2026-12-14T08:25:37Z',
       },
     },
     {
@@ -97,7 +95,6 @@ export const SITE = {
         stargazers_count: 0,
         language: 'Python',
         pushed_at: '2026-12-08T09:49:23Z',
-        updated_at: '2026-08-20T14:44:02Z',
       },
     },
     {
@@ -119,7 +116,6 @@ export const SITE = {
         stargazers_count: 0,
         language: 'Java',
         pushed_at: '2026-10-24T11:45:43Z',
-        updated_at: '2026-10-24T11:41:15Z',
       },
     },
   ] satisfies ProjectEntry[],

@@ -25,7 +25,7 @@ function lerp(a: number, b: number, level: number): number {
 const LEVELS = [-0.72, -0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54, 0.72];
 const THEME_BLEND_MS = 320;
 
-/** Non-interactive animated topographic contour lines with zero per-frame heap churn. */
+/** Non-interactive animated topographic contour lines. */
 export function Background({ theme }: BackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const blendRef = useRef({
@@ -55,21 +55,12 @@ export function Background({ theme }: BackgroundProps) {
     let height = 0;
     let cols = 0;
     let rows = 0;
-    let stride = 0;
     let aspectScale = 1;
     let cellW = 0;
     let cellH = 0;
 
     // Pre-allocated typed buffers eliminate Map/Set/array allocations inside draw().
     let field = new Float32Array(0);
-    let ptX = new Float32Array(0);
-    let ptY = new Float32Array(0);
-    let adjA = new Int32Array(0);
-    let adjB = new Int32Array(0);
-    let seen = new Uint8Array(0);
-    let touched = new Int32Array(0);
-    let chainX = new Float32Array(0);
-    let chainY = new Float32Array(0);
 
     let rafId = 0;
     let lastDraw = 0;
@@ -88,21 +79,11 @@ export function Background({ theme }: BackgroundProps) {
       const step = Math.max(26, Math.min(36, Math.round(width / 46)));
       cols = Math.ceil(width / step) + 1;
       rows = Math.ceil(height / step) + 1;
-      stride = cols + 2;
       cellW = width / cols;
       cellH = height / rows;
       aspectScale = Math.min(width / Math.max(1, height), 1.8);
 
-      const maxEdges = (rows + 2) * stride * 2;
       field = new Float32Array((cols + 1) * (rows + 1));
-      ptX = new Float32Array(maxEdges);
-      ptY = new Float32Array(maxEdges);
-      adjA = new Int32Array(maxEdges).fill(-1);
-      adjB = new Int32Array(maxEdges).fill(-1);
-      seen = new Uint8Array(maxEdges);
-      touched = new Int32Array(maxEdges);
-      chainX = new Float32Array(maxEdges);
-      chainY = new Float32Array(maxEdges);
 
       if (reduced) draw(0, performance.now());
     };
@@ -139,96 +120,54 @@ export function Background({ theme }: BackgroundProps) {
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      let touchedCount = 0;
-      const link = (a: number, ax: number, ay: number, bIdx: number, bx: number, by: number) => {
-        if (adjA[a] === -1) {
-          ptX[a] = ax;
-          ptY[a] = ay;
-          touched[touchedCount++] = a;
-          adjA[a] = bIdx;
-        } else if (adjB[a] === -1) {
-          adjB[a] = bIdx;
-        }
-        if (adjA[bIdx] === -1) {
-          ptX[bIdx] = bx;
-          ptY[bIdx] = by;
-          touched[touchedCount++] = bIdx;
-          adjA[bIdx] = a;
-        } else if (adjB[bIdx] === -1) {
-          adjB[bIdx] = a;
-        }
+      type Point = { x: number; y: number; links: number[]; seen?: boolean };
+      // Insertion order matters: it fixes the order chains are traced in.
+      const points = new Map<number, Point>();
+      const link = (a: number, ax: number, ay: number, b: number, bx: number, by: number) => {
+        if (!points.has(a)) points.set(a, { x: ax, y: ay, links: [] });
+        if (!points.has(b)) points.set(b, { x: bx, y: by, links: [] });
+        points.get(a)!.links.push(b);
+        points.get(b)!.links.push(a);
       };
 
       const traceAndDraw = (startKey: number) => {
-        let len = 0;
-        let curr = startKey;
-        let prev = -1;
+        const chain: Point[] = [];
+        let curr: number | undefined = startKey;
         let closed = false;
 
-        while (true) {
-          seen[curr] = 1;
-          chainX[len] = ptX[curr];
-          chainY[len] = ptY[curr];
-          len += 1;
-
-          const n0 = adjA[curr];
-          const n1 = adjB[curr];
-          const next =
-            n0 !== -1 && n0 !== prev && !seen[n0]
-              ? n0
-              : n1 !== -1 && n1 !== prev && !seen[n1]
-                ? n1
-                : -1;
-
-          if (next === -1) {
-            if (len > 2 && (n0 === startKey || n1 === startKey)) closed = true;
-            break;
-          }
-          prev = curr;
-          curr = next;
+        while (curr !== undefined) {
+          const point: Point = points.get(curr)!;
+          point.seen = true;
+          chain.push(point);
+          curr = point.links.find((n) => !points.get(n)!.seen);
+          if (curr === undefined) closed = chain.length > 2 && point.links.includes(startKey);
         }
 
-        if (len < 2) return;
-        if (len === 2) {
-          ctx.moveTo(chainX[0], chainY[0]);
-          ctx.lineTo(chainX[1], chainY[1]);
-          return;
-        }
+        // Quadratic through the midpoints; a two-point chain stays a straight line.
+        const curve = (p: Point, q: Point) =>
+          ctx.quadraticCurveTo(p.x, p.y, (p.x + q.x) / 2, (p.y + q.y) / 2);
+        const first = chain[0];
+        const last = chain[chain.length - 1];
         if (closed) {
-          ctx.moveTo((chainX[len - 1] + chainX[0]) * 0.5, (chainY[len - 1] + chainY[0]) * 0.5);
-          for (let i = 0; i < len; i += 1) {
-            const j = i + 1 === len ? 0 : i + 1;
-            ctx.quadraticCurveTo(
-              chainX[i],
-              chainY[i],
-              (chainX[i] + chainX[j]) * 0.5,
-              (chainY[i] + chainY[j]) * 0.5,
-            );
-          }
+          ctx.moveTo((last.x + first.x) / 2, (last.y + first.y) / 2);
+          chain.forEach((p, i) => curve(p, chain[(i + 1) % chain.length]));
         } else {
-          ctx.moveTo(chainX[0], chainY[0]);
-          for (let i = 1; i < len - 1; i += 1) {
-            ctx.quadraticCurveTo(
-              chainX[i],
-              chainY[i],
-              (chainX[i] + chainX[i + 1]) * 0.5,
-              (chainY[i] + chainY[i + 1]) * 0.5,
-            );
-          }
-          ctx.lineTo(chainX[len - 1], chainY[len - 1]);
+          ctx.moveTo(first.x, first.y);
+          for (let i = 1; i < chain.length - 1; i += 1) curve(chain[i], chain[i + 1]);
+          ctx.lineTo(last.x, last.y);
         }
       };
 
       for (let li = 0; li < LEVELS.length; li += 1) {
         const level = LEVELS[li];
-        touchedCount = 0;
+        points.clear();
 
         for (let y = 0; y < rows; y += 1) {
           const r0 = y * (cols + 1);
           const r1 = r0 + cols + 1;
           const py = y * cellH;
-          const kRow = y * stride;
-          const kNextRow = kRow + stride;
+          const kRow = y * (cols + 2);
+          const kNextRow = kRow + cols + 2;
 
           for (let x = 0; x < cols; x += 1) {
             const tl = field[r0 + x];
@@ -294,23 +233,9 @@ export function Background({ theme }: BackgroundProps) {
         ctx.beginPath();
 
         // Open ends first so lines never split mid-curve, then closed loops.
-        for (let i = 0; i < touchedCount; i += 1) {
-          const kIdx = touched[i];
-          if (!seen[kIdx] && adjB[kIdx] === -1) traceAndDraw(kIdx);
-        }
-        for (let i = 0; i < touchedCount; i += 1) {
-          const kIdx = touched[i];
-          if (!seen[kIdx]) traceAndDraw(kIdx);
-        }
+        for (const [key, p] of points) if (!p.seen && p.links.length === 1) traceAndDraw(key);
+        for (const [key, p] of points) if (!p.seen) traceAndDraw(key);
         ctx.stroke();
-
-        // Reset only touched indices (O(active) instead of clearing full buffers).
-        for (let i = 0; i < touchedCount; i += 1) {
-          const kIdx = touched[i];
-          adjA[kIdx] = -1;
-          adjB[kIdx] = -1;
-          seen[kIdx] = 0;
-        }
       }
     };
 
@@ -368,7 +293,6 @@ export function Background({ theme }: BackgroundProps) {
     <div
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       aria-hidden="true"
-      data-testid="topo-background"
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
       <div

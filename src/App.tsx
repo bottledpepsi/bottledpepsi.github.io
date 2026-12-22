@@ -6,13 +6,11 @@ import { SocialLinks } from './components/SocialLinks';
 import { SITE, type Theme } from './data/site';
 import { loadAllProjects, type ResolvedProject } from './lib/repos';
 
-function readInitialTheme(): Theme {
-  if (typeof document === 'undefined') return 'dark';
-  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-}
-
 export default function App() {
-  const [theme, setTheme] = useState<Theme>(readInitialTheme);
+  const [theme, setTheme] = useState<Theme>(
+    // index.html sets this before React loads.
+    () => document.documentElement.getAttribute('data-theme') as Theme,
+  );
   const [projects, setProjects] = useState<ResolvedProject[] | null>(null);
 
   useEffect(() => {
